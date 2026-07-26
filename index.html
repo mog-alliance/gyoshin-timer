@@ -110,6 +110,21 @@
     color:var(--muted);
     border:1px solid var(--border);
   }
+  #copyBtn{
+    background:var(--accent2);
+    color:#052e13;
+  }
+  .copy-row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-top:14px;
+    flex-wrap:wrap;
+  }
+  #copyMsg{
+    font-size:0.8rem;
+    color:var(--accent2);
+  }
   #result-card{display:none;}
   table.result-table{
     width:100%;
@@ -198,15 +213,20 @@
       </thead>
       <tbody id="resultBody"></tbody>
     </table>
+    <div class="copy-row">
+      <button id="copyBtn" type="button">結果をコピー</button>
+      <span id="copyMsg"></span>
+    </div>
   </div>
 
   <footer>最速者(最短タイム)を基準(0秒)として、各人の差分秒数を「カウント」として表示します。</footer>
 </div>
 
 <script>
-const DEFAULT_ROWS = 10;
+const DEFAULT_ROWS = 6;
 let sortState = { key: null, asc: true };
 let lastResults = [];
+let currentDisplayList = [];
 
 function createRow(index){
   const tr = document.createElement('tr');
@@ -243,9 +263,47 @@ document.getElementById('resetBtn').addEventListener('click', ()=>{
   initRows(DEFAULT_ROWS);
   document.getElementById('result-card').style.display = 'none';
   lastResults = [];
+  currentDisplayList = [];
   sortState = { key:null, asc:true };
   updateArrows();
 });
+
+document.getElementById('copyBtn').addEventListener('click', copyResults);
+
+function copyResults(){
+  const copyMsg = document.getElementById('copyMsg');
+  if(currentDisplayList.length === 0){
+    copyMsg.textContent = 'コピーする結果がありません';
+    setTimeout(()=>{ copyMsg.textContent=''; }, 2000);
+    return;
+  }
+  const text = currentDisplayList
+    .map(e => `${e.name} カウント ${formatNum(e.count)}秒`)
+    .join('\n');
+
+  const showDone = ()=>{
+    copyMsg.textContent = 'コピーしました';
+    setTimeout(()=>{ copyMsg.textContent=''; }, 2000);
+  };
+
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(showDone).catch(()=>{ fallbackCopy(text, showDone); });
+  } else {
+    fallbackCopy(text, showDone);
+  }
+}
+
+function fallbackCopy(text, onDone){
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  try{ document.execCommand('copy'); onDone(); }catch(e){}
+  document.body.removeChild(ta);
+}
 
 document.getElementById('calcBtn').addEventListener('click', calculate);
 
@@ -270,6 +328,7 @@ function calculate(){
     resultCard.style.display = 'block';
     resultBody.innerHTML = '<tr><td colspan="4"><div class="empty-msg">名前と時間を入力してください</div></td></tr>';
     lastResults = [];
+    currentDisplayList = [];
     return;
   }
 
@@ -290,6 +349,7 @@ function calculate(){
 }
 
 function renderResults(list){
+  currentDisplayList = list;
   const resultBody = document.getElementById('resultBody');
   resultBody.innerHTML = '';
   list.forEach(e=>{
