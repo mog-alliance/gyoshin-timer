@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>行軍タイマー集計ツール</title>
+<style>
+  :root{
+    --bg:#0f172a;
+    --card:#1e293b;
+    --card2:#152238;
+    --accent:#38bdf8;
+    --accent2:#22c55e;
+    --text:#e2e8f0;
+    --muted:#94a3b8;
+    --border:#334155;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+    background:linear-gradient(180deg,var(--bg),#0b1220);
+    color:var(--text);
+    padding:24px 16px 60px;
+  }
+  .wrap{max-width:720px;margin:0 auto;}
+  h1{
+    font-size:1.4rem;
+    text-align:center;
+    margin-bottom:4px;
+  }
+  p.sub{
+    text-align:center;
+    color:var(--muted);
+    font-size:0.85rem;
+    margin-top:0;
+    margin-bottom:24px;
+  }
+  .card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:18px;
+    margin-bottom:20px;
+  }
+  table.input-table{
+    width:100%;
+    border-collapse:collapse;
+  }
+  table.input-table th{
+    text-align:left;
+    font-size:0.8rem;
+    color:var(--muted);
+    padding:4px 6px;
+    font-weight:normal;
+  }
+  table.input-table td{
+    padding:4px 4px;
+  }
+  table.input-table input[type=text]{
+    width:100%;
+  }
+  table.input-table input[type=number]{
+    width:100%;
+  }
+  input{
+    background:var(--card2);
+    border:1px solid var(--border);
+    border-radius:8px;
+    color:var(--text);
+    padding:8px 10px;
+    font-size:0.95rem;
+  }
+  input:focus{
+    outline:none;
+    border-color:var(--accent);
+  }
+  .row-num{
+    color:var(--muted);
+    font-size:0.85rem;
+    width:1.6em;
+    text-align:right;
+  }
+  .btn-row{
+    display:flex;
+    gap:10px;
+    margin-top:14px;
+    flex-wrap:wrap;
+  }
+  button{
+    border:none;
+    border-radius:10px;
+    padding:10px 16px;
+    font-size:0.9rem;
+    cursor:pointer;
+    font-weight:600;
+  }
+  #addRowBtn{
+    background:var(--card2);
+    color:var(--text);
+    border:1px solid var(--border);
+  }
+  #calcBtn{
+    background:var(--accent);
+    color:#04202e;
+    flex:1;
+  }
+  #resetBtn{
+    background:transparent;
+    color:var(--muted);
+    border:1px solid var(--border);
+  }
+  #result-card{display:none;}
+  table.result-table{
+    width:100%;
+    border-collapse:collapse;
+  }
+  table.result-table th{
+    text-align:left;
+    padding:8px 6px;
+    font-size:0.85rem;
+    color:var(--muted);
+    border-bottom:1px solid var(--border);
+    cursor:pointer;
+    user-select:none;
+    white-space:nowrap;
+  }
+  table.result-table th:hover{color:var(--text);}
+  table.result-table th .arrow{
+    font-size:0.7rem;
+    margin-left:4px;
+    color:var(--accent);
+  }
+  table.result-table td{
+    padding:8px 6px;
+    border-bottom:1px solid #24344c;
+    font-size:0.95rem;
+  }
+  tr.fastest td{
+    color:var(--accent2);
+    font-weight:700;
+  }
+  .rank-badge{
+    display:inline-block;
+    min-width:1.6em;
+    text-align:center;
+    color:var(--muted);
+    font-size:0.8rem;
+  }
+  tr.fastest .rank-badge{color:var(--accent2);}
+  .count-val{font-variant-numeric:tabular-nums;}
+  .empty-msg{
+    color:var(--muted);
+    font-size:0.85rem;
+    text-align:center;
+    padding:12px 0;
+  }
+  footer{
+    text-align:center;
+    color:var(--muted);
+    font-size:0.75rem;
+    margin-top:30px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>行軍タイマー集計ツール</h1>
+  <p class="sub">名前と行軍時間(秒)を入力すると、最速者を0秒とした差分(カウント)を計算します</p>
+
+  <div class="card">
+    <table class="input-table" id="inputTable">
+      <thead>
+        <tr>
+          <th style="width:1.6em;"></th>
+          <th>名前</th>
+          <th style="width:40%;">行軍時間(秒)</th>
+        </tr>
+      </thead>
+      <tbody id="inputBody"></tbody>
+    </table>
+    <div class="btn-row">
+      <button id="addRowBtn" type="button">＋ 行を追加</button>
+      <button id="calcBtn" type="button">計算する</button>
+      <button id="resetBtn" type="button">リセット</button>
+    </div>
+  </div>
+
+  <div class="card" id="result-card">
+    <table class="result-table" id="resultTable">
+      <thead>
+        <tr>
+          <th data-key="rank">順位<span class="arrow" id="arrow-rank"></span></th>
+          <th data-key="name">名前<span class="arrow" id="arrow-name"></span></th>
+          <th data-key="time">行軍時間<span class="arrow" id="arrow-time"></span></th>
+          <th data-key="count">カウント<span class="arrow" id="arrow-count"></span></th>
+        </tr>
+      </thead>
+      <tbody id="resultBody"></tbody>
+    </table>
+  </div>
+
+  <footer>最速者(最短タイム)を基準(0秒)として、各人の差分秒数を「カウント」として表示します。</footer>
+</div>
+
+<script>
+const DEFAULT_ROWS = 10;
+let sortState = { key: null, asc: true };
+let lastResults = [];
+
+function createRow(index){
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td class="row-num">${index}</td>
+    <td><input type="text" class="name-input" placeholder="名前"></td>
+    <td><input type="number" class="time-input" placeholder="秒" min="0" step="0.1"></td>
+  `;
+  return tr;
+}
+
+function initRows(n){
+  const body = document.getElementById('inputBody');
+  body.innerHTML = '';
+  for(let i=1;i<=n;i++){
+    body.appendChild(createRow(i));
+  }
+}
+
+function renumberRows(){
+  const rows = document.querySelectorAll('#inputBody tr');
+  rows.forEach((tr, i)=>{
+    tr.querySelector('.row-num').textContent = i+1;
+  });
+}
+
+document.getElementById('addRowBtn').addEventListener('click', ()=>{
+  const body = document.getElementById('inputBody');
+  const nextIndex = body.children.length + 1;
+  body.appendChild(createRow(nextIndex));
+});
+
+document.getElementById('resetBtn').addEventListener('click', ()=>{
+  initRows(DEFAULT_ROWS);
+  document.getElementById('result-card').style.display = 'none';
+  lastResults = [];
+  sortState = { key:null, asc:true };
+  updateArrows();
+});
+
+document.getElementById('calcBtn').addEventListener('click', calculate);
+
+function calculate(){
+  const nameInputs = document.querySelectorAll('.name-input');
+  const timeInputs = document.querySelectorAll('.time-input');
+  const entries = [];
+
+  nameInputs.forEach((nameEl, i)=>{
+    const name = nameEl.value.trim();
+    const timeRaw = timeInputs[i].value;
+    if(name === '' || timeRaw === '') return;
+    const time = parseFloat(timeRaw);
+    if(isNaN(time)) return;
+    entries.push({ name, time });
+  });
+
+  const resultCard = document.getElementById('result-card');
+  const resultBody = document.getElementById('resultBody');
+
+  if(entries.length === 0){
+    resultCard.style.display = 'block';
+    resultBody.innerHTML = '<tr><td colspan="4"><div class="empty-msg">名前と時間を入力してください</div></td></tr>';
+    lastResults = [];
+    return;
+  }
+
+  const minTime = Math.min(...entries.map(e => e.time));
+  entries.forEach(e => {
+    e.count = Math.round((e.time - minTime) * 100) / 100;
+  });
+
+  // 初期表示は時間の速い順
+  entries.sort((a,b) => a.time - b.time);
+  entries.forEach((e, i) => { e.rank = i+1; });
+
+  lastResults = entries;
+  sortState = { key:null, asc:true };
+  updateArrows();
+  renderResults(entries);
+  resultCard.style.display = 'block';
+}
+
+function renderResults(list){
+  const resultBody = document.getElementById('resultBody');
+  resultBody.innerHTML = '';
+  list.forEach(e=>{
+    const tr = document.createElement('tr');
+    if(e.count === 0) tr.classList.add('fastest');
+    tr.innerHTML = `
+      <td><span class="rank-badge">${e.rank}</span></td>
+      <td>${escapeHtml(e.name)}</td>
+      <td>${formatNum(e.time)} 秒</td>
+      <td class="count-val">${formatNum(e.count)} 秒</td>
+    `;
+    resultBody.appendChild(tr);
+  });
+}
+
+function formatNum(n){
+  return (Number.isInteger(n)) ? n.toString() : n.toFixed(2).replace(/0+$/,'').replace(/\.$/,'');
+}
+
+function escapeHtml(str){
+  return str.replace(/[&<>"']/g, s => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[s]));
+}
+
+document.querySelectorAll('#resultTable th').forEach(th=>{
+  th.addEventListener('click', ()=>{
+    const key = th.dataset.key;
+    if(lastResults.length === 0) return;
+    if(sortState.key === key){
+      sortState.asc = !sortState.asc;
+    } else {
+      sortState.key = key;
+      sortState.asc = true;
+    }
+    const sorted = [...lastResults].sort((a,b)=>{
+      let av = a[key], bv = b[key];
+      if(typeof av === 'string'){
+        return sortState.asc ? av.localeCompare(bv,'ja') : bv.localeCompare(av,'ja');
+      }
+      return sortState.asc ? av - bv : bv - av;
+    });
+    updateArrows();
+    renderResults(sorted);
+  });
+});
+
+function updateArrows(){
+  ['rank','name','time','count'].forEach(k=>{
+    const el = document.getElementById('arrow-' + k);
+    if(!el) return;
+    if(sortState.key === k){
+      el.textContent = sortState.asc ? '▲' : '▼';
+    } else {
+      el.textContent = '';
+    }
+  });
+}
+
+initRows(DEFAULT_ROWS);
+</script>
+</body>
+</html>
