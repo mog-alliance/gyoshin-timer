@@ -278,7 +278,7 @@ function copyResults(){
     return;
   }
   const text = currentDisplayList
-    .map(e => `${e.name} カウント ${formatNum(e.count)}秒`)
+    .map(e => `${e.name} ${formatNum(e.count)}秒`)
     .join('\n');
 
   const showDone = ()=>{
